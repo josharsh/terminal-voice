@@ -1,111 +1,74 @@
-# tv — Terminal Voice
+# tv
 
-Terminal-native voice input. **Voice is a pipe.**
+Voice input for the terminal. Speak, and it types.
 
 ```bash
-tv                          # speak → text on stdout
+tv                          # speak → text
 tv | pbcopy                 # voice → clipboard
 git commit -m "$(tv)"       # voice → commit message
-tv >> notes.txt             # voice → file
+tv >> journal.txt           # voice → append to file
 ```
 
-`tv` captures your voice, transcribes it locally using macOS Speech Recognition, and prints the text to stdout. All UI goes to stderr, so it composes with every Unix tool.
+Everything transcribes locally on your Mac. No API keys, no cloud, nothing leaves your machine.
 
 ## Install
+
+```bash
+brew install josharsh/tap/terminal-voice
+```
+
+Or via Cargo:
 
 ```bash
 cargo install terminal-voice
 ```
 
-Or build from source:
+Then set up shell integration:
 
 ```bash
-git clone https://github.com/josharsh/terminal-voice.git
-cd terminal-voice
-cargo install --path .
+tv setup
 ```
 
-## Requirements
-
-- macOS 10.15+ (uses Apple Speech Framework — no API key, no internet, fully private)
-- Microphone permission (macOS will prompt on first use)
-- Speech Recognition permission (System Settings → Privacy & Security → Speech Recognition)
-
-## Usage
-
-```bash
-# Basic — speak and get text
-tv
-
-# Pipe to anything
-tv | pbcopy                     # clipboard
-tv | tr '[:upper:]' '[:lower:]' # lowercase
-echo "$(tv)" | wc -w           # word count
-
-# Shell integration (Ctrl+T to voice-input mid-prompt)
-eval "$(tv init zsh)"
-eval "$(tv init bash)"
-tv init fish | source
-
-# Test your microphone
-tv --test-mic
-```
-
-### Controls
-
-| Key | Action |
-|-----|--------|
-| `Enter` | Accept transcription |
-| `Esc` | Cancel |
-| `Ctrl+C` | Abort |
-| *(silence)* | Auto-accept after 2.5s of silence |
-
-### How it looks
-
-While recording, you see a pulsing cursor:
-
-```
-  _                     ← waiting for speech
-  hello world_          ← transcribing in real-time
-  hello world           ← done
-  ✓ 11 chars
-```
-
-All UI renders to stderr. Only the final text goes to stdout.
-
-## Configuration
-
-Config file: `~/.config/tv/config.toml`
-
-```toml
-silence_timeout_ms = 2500   # auto-accept after this much silence
-locale = "en-US"            # speech recognition locale
-no_color = false            # disable colors
-ascii_only = false          # use ASCII instead of Unicode symbols
-```
-
-### Environment variables
-
-| Variable | Description |
-|----------|-------------|
-| `TV_SILENCE_TIMEOUT` | Silence timeout in ms (overrides config) |
-| `TV_LOCALE` | Speech recognition locale |
-| `NO_COLOR` | Disable all colors (standard) |
+This adds hold-Space activation to your shell. Hold the spacebar for ~3 seconds and start talking. Press Ctrl+T as an alternative.
 
 ## How it works
 
-```
-Microphone → cpal audio capture → PCM samples → Apple SFSpeechRecognizer
-                                → RMS levels  → Terminal UI (stderr)
-                                                        ↓
-                                              partial results → live preview (stderr)
-                                              final text      → stdout
+`tv` records from your mic, feeds audio to Apple's on-device speech recognizer, and prints the result to stdout. All UI goes to stderr, so it composes cleanly with pipes, subshells, and redirects — like any Unix tool.
+
+While you speak, you see a live transcription with a pulsing cursor. Hit Enter to accept, Esc to cancel, or just stop talking — it auto-accepts after a few seconds of silence.
+
+## Shell integration
+
+```bash
+# Added automatically by `tv setup`, or add manually:
+eval "$(tv init zsh)"       # zsh
+eval "$(tv init bash)"      # bash
+tv init fish | source       # fish
 ```
 
-- **Audio**: `cpal` for cross-platform mic capture
-- **Speech**: macOS native `SFSpeechRecognizer` via Objective-C FFI — zero config, fully local
-- **UI**: `crossterm` for terminal rendering with raw mode key handling
-- **Async**: `tokio` for concurrent audio + transcription + UI
+Two ways to activate inline:
+
+- **Hold Space** (~3 seconds) — starts voice input right where your cursor is
+- **Ctrl+T** — same thing, instant
+
+The held spaces get cleaned up. Normal typing is completely unaffected.
+
+## Configuration
+
+`~/.config/tv/config.toml`
+
+```toml
+silence_timeout_ms = 2500
+locale = "en-US"
+```
+
+Override with `TV_SILENCE_TIMEOUT` and `TV_LOCALE` env vars. Supports `NO_COLOR`.
+
+## Requirements
+
+- macOS 10.15+
+- Microphone access (macOS prompts automatically)
+- Speech Recognition enabled in System Settings → Privacy & Security
 
 ## License
 
