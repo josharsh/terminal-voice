@@ -2,6 +2,7 @@ mod audio;
 mod config;
 mod first_run;
 mod format;
+mod setup;
 mod shell;
 mod transcribe;
 mod ui;
@@ -43,6 +44,8 @@ enum Commands {
         /// Shell type: zsh, bash, or fish
         shell: String,
     },
+    /// Set up shell integration and check permissions
+    Setup,
 }
 
 #[tokio::main]
@@ -50,17 +53,23 @@ async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     // Handle subcommands
-    if let Some(Commands::Init { shell }) = &cli.command {
-        match shell::generate_init(shell) {
-            Ok(code) => {
-                print!("{}", code);
-                return Ok(());
-            }
-            Err(e) => {
-                eprintln!("Error: {}", e);
-                std::process::exit(1);
+    match &cli.command {
+        Some(Commands::Init { shell }) => {
+            match shell::generate_init(shell) {
+                Ok(code) => {
+                    print!("{}", code);
+                    return Ok(());
+                }
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1);
+                }
             }
         }
+        Some(Commands::Setup) => {
+            return setup::run_setup();
+        }
+        None => {}
     }
 
     // Load config
