@@ -1,0 +1,38 @@
+[package]
+name = "terminal-voice"
+version = "0.1.0"
+edition = "2021"
+description = "Terminal-native voice input. Voice is a pipe."
+license = "MIT"
+repository = "https://github.com/josharsh/terminal-voice"
+homepage = "https://github.com/josharsh/terminal-voice"
+readme = "README.md"
+authors = ["Harsh Jaswal"]
+keywords = ["voice", "speech", "terminal", "cli", "transcription"]
+categories = ["command-line-utilities", "multimedia::audio"]
+rust-version = "1.70"
+
+[[bin]]
+name = "tv"
+path = "src/main.rs"
+
+[dependencies]
+cpal = "0.15"
+crossterm = "0.28"
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
+anyhow = "1"
+dirs = "5"
+
+# Apple Speech FFI (macOS only)
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.5"
+objc2-foundation = { version = "0.2", features = ["NSString", "NSObject", "NSError", "NSArray", "NSURL", "block2"] }
+block2 = "0.5"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
